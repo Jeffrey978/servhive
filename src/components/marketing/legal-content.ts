@@ -6,9 +6,9 @@ import { formatNaira } from "@/lib/utils";
  * "Servhive: Legal Page Text for the Builder".
  *
  * Rules:
- *  - Keep [square brackets] exactly as written. They are filled in before publishing
- *    (company name/RC, address, emails, retention period…) and must NOT be published
- *    with the brackets still in place.
+ *  - The brief's [square brackets] are filled in (company, RC number, emails, figures).
+ *    Its notes to the lawyer are kept as "LAWYER:" comments beside each section and are
+ *    never published. Nothing in square brackets may appear in the published text.
  *  - Figures that mirror a business rule come from RULES so copy and behaviour can't
  *    drift (free trial months, commission %, auto-release/dispute windows, fees).
  *  - PILOT_NOTICE shows at the top of every page during the pilot. Remove it only once
@@ -32,7 +32,15 @@ export const LEGAL_SLUGS = ["terms", "provider", "protection", "privacy"] as con
 export type LegalSlug = (typeof LEGAL_SLUGS)[number];
 
 /** Set "Updated" to the day the page is published. */
-const UPDATED = "2026-11-23";
+const UPDATED = "2026-12-07";
+
+/** The company behind Servhive, as registered with the CAC. */
+export const COMPANY = "ServHive Technologies Limited";
+export const RC_NUMBER = "10034576";
+export const SUPPORT_EMAIL = "servhiveng@gmail.com";
+/** No separate privacy address yet: privacy requests go to support. */
+export const PRIVACY_EMAIL = SUPPORT_EMAIL;
+const COMPANY_ID = `${COMPANY} (RC ${RC_NUMBER})`;
 
 /** Shown at the top of every legal page during the pilot. Remove when the lawyer approves. */
 export const PILOT_NOTICE = "Pilot terms. These apply during the Servhive pilot and may change.";
@@ -40,9 +48,10 @@ export const PILOT_NOTICE = "Pilot terms. These apply during the Servhive pilot 
 /**
  * Sentence kept until real payments are live, then removed (A.11). Rendered only
  * while PAYMENTS_LIVE is off — see the legal page component.
+ * LAWYER: confirm the exact wording with the lawyer and Paystack.
  */
 export const TEST_MODE =
-  "While Servhive is in its pilot, payments run in test mode: no real money moves and no card is charged. When live payments open, the funds will be held by a licensed payment partner, not in Servhive's company accounts. [Confirm the exact wording with the lawyer and Paystack.]";
+  "While Servhive is in its pilot, payments run in test mode: no real money moves and no card is charged. When live payments open, the funds will be held by a licensed payment partner, not in Servhive's company accounts.";
 
 export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
   // ── Page 1: Terms of Use ───────────────────────────────────────────────────
@@ -64,7 +73,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         id: "who-we-are",
         heading: "Who we are and who can use Servhive",
         body: [
-          `Servhive is run by [company name and RC number], [address], ${CITY}, Nigeria ("Servhive", "we"). You must be at least 18 years old. You must give accurate information and keep your login private. You are responsible for what happens under your account.`,
+          `Servhive is run by ${COMPANY_ID}, ${CITY}, Nigeria ("Servhive", "we"). You must be at least 18 years old. You must give accurate information and keep your login private. You are responsible for what happens under your account.`,
         ],
       },
       {
@@ -119,15 +128,16 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "responsibility",
         heading: "Our responsibility",
+        // LAWYER: review this section.
         body: [
-          "We are responsible for our own failures to the extent the law allows. We are not responsible for a provider's work, or for loss or damage caused by a provider or by events outside our control. Nothing in these terms removes any right you have under Nigerian law that cannot be removed. [Lawyer to review this section.]",
+          "We are responsible for our own failures to the extent the law allows. We are not responsible for a provider's work, or for loss or damage caused by a provider or by events outside our control. Nothing in these terms removes any right you have under Nigerian law that cannot be removed.",
         ],
       },
       {
         id: "complaints",
         heading: "Complaints and disputes",
         body: [
-          `For a problem with a job, report it within ${RULES.disputeWindowHours} hours of the job being marked complete (see the Payment Protection Terms). For anything else, contact [support email]. We aim to reply within [3] working days. If a dispute cannot be settled, the parties will first try mediation.`,
+          `For a problem with a job, report it within ${RULES.disputeWindowHours} hours of the job being marked complete (see the Payment Protection Terms). For anything else, contact ${SUPPORT_EMAIL}. We aim to reply within 3 working days. If a dispute cannot be settled, the parties will first try mediation.`,
         ],
       },
       {
@@ -172,15 +182,17 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "membership",
         heading: `Membership and ${RULES.freeTrialMonths}-month free trial`,
+        // LAWYER: confirm how VAT and other taxes apply.
         body: [
-          `The first ${RULES.freeTrialSlots} providers to join receive a ${RULES.freeTrialMonths}-month free trial. After the trial (or from joining, for providers after the first ${RULES.freeTrialSlots}), a membership fee of ${formatNaira(RULES.monthlySubscription)} per month applies to all providers, paid before the month ends. If it is not paid, your profile is hidden from ${CITY} search until payment is made. We may change fees with at least [30] days' notice. [Confirm how VAT and other taxes apply.]`,
+          `The first ${RULES.freeTrialSlots} providers to join receive a ${RULES.freeTrialMonths}-month free trial. After the trial (or from joining, for providers after the first ${RULES.freeTrialSlots}), a membership fee of ${formatNaira(RULES.monthlySubscription)} per month applies to all providers, paid before the month ends. If it is not paid, your profile is hidden from ${CITY} search until payment is made. We may change fees with at least 30 days' notice.`,
         ],
       },
       {
         id: "commission",
         heading: "No commission",
+        // LAWYER: review. The brief had a 5% commission; it was removed on 2026-11-23.
         body: [
-          "Servhive does not take a commission on jobs paid through the app. The customer pays no extra fee for payment protection, and when a job is released you receive the full quoted price. [Lawyer to review: commission removed 2026-11-23.]",
+          "Servhive does not take a commission on jobs paid through the app. The customer pays no extra fee for payment protection, and when a job is released you receive the full quoted price.",
         ],
       },
       {
@@ -249,8 +261,9 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "responsibility",
         heading: "Responsibility",
+        // LAWYER: review this section.
         body: [
-          "You are responsible for your work, for injury or damage you cause, and for any insurance your trade needs. You will cover reasonable losses Servhive suffers because you broke this agreement or the law. [Lawyer to review this section.]",
+          "You are responsible for your work, for injury or damage you cause, and for any insurance your trade needs. You will cover reasonable losses Servhive suffers because you broke this agreement or the law.",
         ],
       },
       {
@@ -307,8 +320,9 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "disputes",
         heading: "Disputes and refunds",
+        // LAWYER: review the dispute and auto-release wording.
         body: [
-          `Report a problem within ${RULES.disputeWindowHours} hours of the job being marked complete. The money is frozen and cannot auto-release. Explain what happened in the app, and the provider can respond. A Servhive admin reviews both sides and decides within ${RULES.disputeDecisionDays} working days to release the funds to the provider, refund them to the customer, or split them fairly. Both sides must answer our questions quickly. Approved refunds go back to the original payment method, which can take [5–10] working days.`,
+          `Report a problem within ${RULES.disputeWindowHours} hours of the job being marked complete. The money is frozen and cannot auto-release. Explain what happened in the app, and the provider can respond. A Servhive admin reviews both sides and decides within ${RULES.disputeDecisionDays} working days to release the funds to the provider, refund them to the customer, or split them fairly. Both sides must answer our questions quickly. Approved refunds go back to the original payment method, which can take 5 to 10 working days.`,
         ],
       },
       {
@@ -328,8 +342,9 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "no-extra-fees",
         heading: "No extra customer fees",
+        // OPEN: decide who bears the payment processor's charges before live payments.
         body: [
-          "Payment protection is included with every in-app booking at no extra charge to the customer, and Servhive takes no commission from the provider's payout. [Decide who bears the payment processor's charges.]",
+          "Payment protection is included with every in-app booking at no extra charge to the customer, and Servhive takes no commission from the provider's payout.",
         ],
       },
       {
@@ -353,8 +368,9 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "responsible",
         heading: "Who is responsible for your data",
+        // LAWYER: add a data protection officer (name and email) if one is required.
         body: [
-          `[Company name and RC number], [address], ${CITY}, is responsible for your personal data. Contact us at [privacy email]. [Data protection officer: name and email, if required.] We follow the Nigeria Data Protection Act 2023.`,
+          `${COMPANY_ID}, ${CITY}, is responsible for your personal data. Contact us at ${PRIVACY_EMAIL}. We follow the Nigeria Data Protection Act 2023.`,
         ],
       },
       {
@@ -389,7 +405,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         id: "identity-documents",
         heading: "Identity document protection",
         body: [
-          "Government ID and licence documents uploaded by providers are stored privately, only for checks. They are never published or shown to customers, and only authorised staff can open them. [Describe storage and access.]",
+          "Government ID and licence documents uploaded by providers are stored privately, only for checks. They are never published or shown to customers, and only authorised staff can open them. They are kept in private file storage with no public link, and a Servhive admin can open one only through a short-lived link, to check a provider.",
         ],
       },
       {
@@ -416,8 +432,10 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
       {
         id: "how-long",
         heading: "How long we keep it",
+        // LAWYER: confirm the 6 years. Note that deleting an account erases a
+        // provider's ID documents now (src/server/account.ts), not after 6 years.
         body: [
-          "We keep account data while your account is active. We keep transaction, dispute and verification records for [6] years or as long as the law or a dispute requires, then delete or anonymise them. [Confirm with the lawyer.]",
+          "We keep account data while your account is active. We keep transaction, dispute and verification records for 6 years or as long as the law or a dispute requires, then delete or anonymise them.",
         ],
       },
       {
@@ -431,7 +449,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         id: "your-rights",
         heading: "Your rights",
         body: [
-          "You may ask to see your data, correct it, delete it, limit or object to how we use it, take a copy of it, or withdraw consent you have given. You can delete your account yourself at any time in the app or at servhive.com/delete-account. For anything else, contact [privacy email]. You may also complain to the Nigeria Data Protection Commission.",
+          `You may ask to see your data, correct it, delete it, limit or object to how we use it, take a copy of it, or withdraw consent you have given. You can delete your account yourself at any time in the app or at servhive.com/delete-account. For anything else, contact ${PRIVACY_EMAIL}. You may also complain to the Nigeria Data Protection Commission.`,
         ],
       },
       {
@@ -445,7 +463,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         id: "cookies",
         heading: "Cookies",
         body: [
-          "We use cookies and similar tools to keep you signed in and understand how the app is used. [List them, and add a way to manage them if you use analytics or ads.]",
+          "We use only the cookies needed to keep you signed in, set by our sign-in provider, Clerk. We do not use advertising or analytics cookies. If that changes, we will list the new cookies here and give you a way to manage them.",
         ],
       },
       {
