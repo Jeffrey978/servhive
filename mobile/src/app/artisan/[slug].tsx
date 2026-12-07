@@ -126,7 +126,7 @@ function Profile({ d }: { d: ArtisanProfile }) {
                         title="Book"
                         small
                         onPress={() =>
-                          router.push({ pathname: '/book/[serviceId]', params: { serviceId: s.id, name: s.name, price: String(s.price), provider: p.businessName, area: d.defaultArea } })
+                          router.push({ pathname: '/book/[serviceId]', params: { serviceId: s.id, slug: p.slug } })
                         }
                       />
                     ) : null

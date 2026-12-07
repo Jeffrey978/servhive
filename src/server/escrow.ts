@@ -63,7 +63,8 @@ export async function acceptQuote(client: User, quoteId: string) {
     const q = await tx.quoteRequest.findFirst({ where: { id: quoteId, clientId: client.id } });
     if (!q) throw new DomainError("Quote not found.");
     if (q.status !== "QUOTED" || !q.quoteAmount) throw new DomainError("This quote isn't ready to accept.");
-    await tx.quoteRequest.update({ where: { id: q.id }, data: { status: "ACCEPTED" } });
+    const res = await tx.quoteRequest.updateMany({ where: { id: q.id, status: "QUOTED" }, data: { status: "ACCEPTED" } });
+    if (res.count === 0) throw new DomainError("This quote isn't ready to accept.");
     return tx.escrowJob.create({
       data: {
         ref: jobRef(),
@@ -92,6 +93,18 @@ export async function bookService(
   const service = await db.service.findUnique({ where: { id: input.serviceId }, include: { provider: true } });
   if (!service || service.provider.status !== "APPROVED") throw new DomainError("This service isn't available.");
   if (service.provider.userId === client.id) throw new DomainError("You can't book yourself.");
+  // A double tap (or a retried request) must not fund the same booking twice.
+  const recent = await db.escrowJob.findFirst({
+    where: {
+      clientId: client.id,
+      providerId: service.providerId,
+      serviceName: service.name,
+      address: input.address,
+      status: "FUNDED",
+      createdAt: { gte: new Date(Date.now() - 2 * 60 * 1000) },
+    },
+  });
+  if (recent) return recent;
   const job = await db.escrowJob.create({
     data: {
       ref: jobRef(),
@@ -114,7 +127,13 @@ export async function releaseJob(client: User, jobId: string) {
   const job = await db.escrowJob.findFirst({ where: { id: jobId, clientId: client.id } });
   if (!job) throw new DomainError("Job not found.");
   if (job.status !== "FUNDED" && job.status !== "AWAITING_RELEASE") throw new DomainError("This payment can't be released.");
-  const released = await db.escrowJob.update({ where: { id: job.id }, data: { status: "RELEASED", releasedAt: new Date() } });
+  // Conditional write: a concurrent dispute, auto-release or second tap can't double-release.
+  const res = await db.escrowJob.updateMany({
+    where: { id: job.id, status: { in: ["FUNDED", "AWAITING_RELEASE"] } },
+    data: { status: "RELEASED", releasedAt: new Date() },
+  });
+  if (res.count === 0) throw new DomainError("This payment can't be released.");
+  const released = await db.escrowJob.findUniqueOrThrow({ where: { id: job.id } });
   const provider = await db.provider.findUnique({ where: { id: job.providerId }, select: { userId: true } });
   notifyUsers([provider?.userId], {
     title: "Payment released",
@@ -130,7 +149,11 @@ export async function disputeJob(client: User, input: { jobId: string; reason: s
     const job = await tx.escrowJob.findFirst({ where: { id: input.jobId, clientId: client.id } });
     if (!job) throw new DomainError("Job not found.");
     if (job.status !== "FUNDED" && job.status !== "AWAITING_RELEASE") throw new DomainError("This job can't be disputed now.");
-    await tx.escrowJob.update({ where: { id: job.id }, data: { status: "DISPUTED" } });
+    const res = await tx.escrowJob.updateMany({
+      where: { id: job.id, status: { in: ["FUNDED", "AWAITING_RELEASE"] } },
+      data: { status: "DISPUTED" },
+    });
+    if (res.count === 0) throw new DomainError("This job can't be disputed now.");
     const report = await tx.report.create({
       data: { reporterId: client.id, providerId: job.providerId, jobId: job.id, reason: input.reason, notes: input.notes },
     });
@@ -227,10 +250,12 @@ export async function markJobComplete(artisan: User, jobId: string, completionPh
   if (!job) throw new DomainError("Job not found.");
   if (job.status !== "FUNDED") throw new DomainError("Only in-progress jobs can be marked complete.");
   if (completionPhotos.length === 0) throw new DomainError("Add at least one photo of the finished work before marking it complete.");
-  const done = await db.escrowJob.update({
-    where: { id: job.id },
+  const res = await db.escrowJob.updateMany({
+    where: { id: job.id, status: "FUNDED" },
     data: { status: "AWAITING_RELEASE", markedCompleteAt: new Date(), completionPhotos },
   });
+  if (res.count === 0) throw new DomainError("Only in-progress jobs can be marked complete.");
+  const done = await db.escrowJob.findUniqueOrThrow({ where: { id: job.id } });
   notifyUsers([job.clientId], {
     title: `${provider.businessName} finished the job`,
     body: `${job.serviceName}: check the work, then release ${formatNaira(job.amount)}. It releases automatically in ${RULES.autoReleaseHours}h unless you dispute.`,

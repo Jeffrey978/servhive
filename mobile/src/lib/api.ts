@@ -10,7 +10,7 @@ import type { ActionResult, Me, Meta } from '@/lib/types';
  * and rules as on the web. Set EXPO_PUBLIC_API_URL in mobile/.env to point at
  * a different deployment (no trailing slash).
  */
-export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? 'https://servhive.com').replace(/\/+$/, '');
+export const API_URL = (process.env.EXPO_PUBLIC_API_URL || 'https://servhive.com').replace(/\/+$/, '');
 
 export class ApiError extends Error {
   constructor(

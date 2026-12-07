@@ -44,3 +44,9 @@ example
 
 # Expo env (public values, but keep per-developer copies out of git)
 .env
+
+# Firebase config for Android push; supplied to EAS builds as the GOOGLE_SERVICES_JSON file variable
+google-services.json
+
+# Template with no real values; safe to commit
+!.env.example
