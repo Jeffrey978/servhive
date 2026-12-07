@@ -5,6 +5,7 @@ import { Badge, Button, Card, Divider, Empty, Gap, Notice, QueryView, Row, Scree
 import { useApi, useMeta } from '@/lib/api';
 import { date, naira } from '@/lib/format';
 import type { Billing, Boost, ProviderStatus } from '@/lib/types';
+import { canBuyInApp } from '@/lib/purchases';
 import { useSubmit } from '@/lib/use-submit';
 import { space } from '@/theme';
 
@@ -27,9 +28,13 @@ export default function BillingScreen() {
           const b = d.billing;
           return (
             <Gap size={space.lg}>
-              <Notice tone="info" title="Test mode">
-                No real money moves yet. Payments here are recorded so the flow can be tried end to end.
-              </Notice>
+              {canBuyInApp ? (
+                <Notice tone="info" title="Test mode">
+                  No real money moves yet. Payments here are recorded so the flow can be tried end to end.
+                </Notice>
+              ) : (
+                <Notice tone="info">Membership and Boost can't be bought in the Android app.</Notice>
+              )}
 
               <Section title="Membership">
                 <Card>
@@ -42,25 +47,32 @@ export default function BillingScreen() {
                       ? `${b.trialDaysLeft} ${b.trialDaysLeft === 1 ? 'day' : 'days'} left of your free month.`
                       : b.state === 'paid'
                         ? `Paid until ${date(b.paidUntil)}.`
-                        : 'Your profile is hidden from clients until you pay. Your account and reviews are kept.'}
+                        : canBuyInApp
+                          ? 'Your profile is hidden from clients until you pay. Your account and reviews are kept.'
+                          : 'Your profile is hidden from clients. Your account and reviews are kept.'}
                   </T>
-                  <T v="small">
-                    {naira(monthly)} a month. You keep 100% of every job, with no commission.
-                  </T>
-                  {pay.error ? <Notice tone="danger">{pay.error}</Notice> : null}
-                  <Button
-                    title={`Pay ${naira(monthly)} for 1 month`}
-                    loading={pay.pending}
-                    onPress={() =>
-                      Alert.alert(`Pay ${naira(monthly)}?`, 'Adds one month to your membership (test mode).', [
-                        { text: 'Cancel', style: 'cancel' },
-                        { text: 'Pay', onPress: () => pay.submit({}) },
-                      ])
-                    }
-                  />
+                  {canBuyInApp ? (
+                    <>
+                      <T v="small">
+                        {naira(monthly)} a month. You keep 100% of every job, with no commission.
+                      </T>
+                      {pay.error ? <Notice tone="danger">{pay.error}</Notice> : null}
+                      <Button
+                        title={`Pay ${naira(monthly)} for 1 month`}
+                        loading={pay.pending}
+                        onPress={() =>
+                          Alert.alert(`Pay ${naira(monthly)}?`, 'Adds one month to your membership (test mode).', [
+                            { text: 'Cancel', style: 'cancel' },
+                            { text: 'Pay', onPress: () => pay.submit({}) },
+                          ])
+                        }
+                      />
+                    </>
+                  ) : null}
                 </Card>
               </Section>
 
+              {canBuyInApp ? (
               <Section title="Boost">
                 <Card>
                   <T v="h3">{d.boost.active ? `Boosted · ${d.boost.daysLeft} ${d.boost.daysLeft === 1 ? 'day' : 'days'} left` : 'Show up first'}</T>
@@ -83,6 +95,16 @@ export default function BillingScreen() {
                   />
                 </Card>
               </Section>
+              ) : d.boost.active ? (
+                <Section title="Boost">
+                  <Card>
+                    <T v="h3">{`Boosted · ${d.boost.daysLeft} ${d.boost.daysLeft === 1 ? 'day' : 'days'} left`}</T>
+                    <T v="small" color="muted">
+                      Your profile appears at the top of search, marked Featured.
+                    </T>
+                  </Card>
+                </Section>
+              ) : null}
 
               <Section title="Receipts">
                 {d.receipts.length === 0 ? (

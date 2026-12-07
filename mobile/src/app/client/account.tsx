@@ -41,6 +41,8 @@ export default function ClientAccount() {
         <MenuLink icon="document-text-outline" title="Payment Protection Terms" onPress={() => info.open('legal:protection')} />
         <Divider />
         <MenuLink icon="lock-closed-outline" title="Privacy Policy" onPress={() => info.open('legal:privacy')} />
+        <Divider />
+        <MenuLink icon="trash-outline" title="Delete account" subtitle="Erase your account and personal data" onPress={() => router.push('/delete-account')} />
       </Card>
 
       <Gap>

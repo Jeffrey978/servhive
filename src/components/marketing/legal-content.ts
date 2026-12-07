@@ -431,7 +431,7 @@ export const LEGAL_DOCS: Record<LegalSlug, LegalDoc> = {
         id: "your-rights",
         heading: "Your rights",
         body: [
-          "You may ask to see your data, correct it, delete it, limit or object to how we use it, take a copy of it, or withdraw consent you have given. Contact [privacy email]. You may also complain to the Nigeria Data Protection Commission.",
+          "You may ask to see your data, correct it, delete it, limit or object to how we use it, take a copy of it, or withdraw consent you have given. You can delete your account yourself at any time in the app or at servhive.com/delete-account. For anything else, contact [privacy email]. You may also complain to the Nigeria Data Protection Commission.",
         ],
       },
       {

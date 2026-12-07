@@ -146,6 +146,11 @@ function RootNavigator() {
         <Stack.Screen name="manage/complaints" options={{ title: 'Complaints' }} />
       </Stack.Protected>
 
+      {/* Anyone signed in except admins (Google Play: deletion must be possible in the app). */}
+      <Stack.Protected guard={signedIn && role !== 'ADMIN'}>
+        <Stack.Screen name="delete-account" options={{ title: 'Delete account', presentation: 'modal' }} />
+      </Stack.Protected>
+
       {/* Both sides */}
       <Stack.Protected guard={isClient || isPro}>
         <Stack.Screen name="artisan/[slug]" options={{ title: '' }} />
