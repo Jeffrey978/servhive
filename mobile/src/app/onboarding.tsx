@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Button, Card, Check, Field, Gap, Notice, QueryView, Row, Screen, Select, T } from '@/components/ui';
@@ -39,6 +40,7 @@ export default function Onboarding() {
                 />
               </Card>
               <Button title="Sign out" kind="ghost" onPress={() => signOut()} />
+              <Button title="Delete account" kind="ghost" small onPress={() => router.push('/delete-account')} />
             </Gap>
           ) : (
             <Details role={role} defaultName={session.me?.user.name ?? ''} meta={m} onBack={() => setRole(null)} />

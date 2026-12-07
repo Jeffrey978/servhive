@@ -61,6 +61,8 @@ export default function ProMore() {
         <MenuLink icon="document-text-outline" title="Provider Agreement" onPress={() => info.open('legal:provider')} />
         <Divider />
         <MenuLink icon="lock-closed-outline" title="Privacy Policy" onPress={() => info.open('legal:privacy')} />
+        <Divider />
+        <MenuLink icon="trash-outline" title="Delete account" subtitle="Erase your account and personal data" onPress={() => router.push('/delete-account')} />
       </Card>
 
       <Button

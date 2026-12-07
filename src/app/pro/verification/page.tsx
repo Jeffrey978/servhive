@@ -66,13 +66,21 @@ export default async function ProVerificationPage() {
 
       <ProSection n="02" title="Government ID" aside={<StatusBadge status={idDoc?.status ?? "NOT_UPLOADED"} />}>
         <DocMeta doc={idDoc} hint="NIN slip, driver's licence, voter's card or international passport. All four corners visible." />
-        <DocUpload kind="GOVERNMENT_ID" action={uploadDocumentAction} hasExisting={!!idDoc} />
+        {idDoc?.status === "APPROVED" ? (
+          <p className="mt-4 text-sm text-muted">Approved. Contact support if this document needs to change.</p>
+        ) : (
+          <DocUpload kind="GOVERNMENT_ID" action={uploadDocumentAction} hasExisting={!!idDoc} />
+        )}
       </ProSection>
 
       {ready.needsLicence ? (
         <ProSection n="03" title="Trade licence" aside={<StatusBadge status={licence?.status ?? "NOT_UPLOADED"} />}>
           <DocMeta doc={licence} hint={`${provider.category.name} is a regulated trade. Upload your current licence or certificate.`} />
+          {licence?.status === "APPROVED" ? (
+          <p className="mt-4 text-sm text-muted">Approved. Contact support if this document needs to change.</p>
+        ) : (
           <DocUpload kind="TRADE_LICENCE" action={uploadDocumentAction} hasExisting={!!licence} licenceNumber={licence?.licenceNumber} />
+        )}
         </ProSection>
       ) : null}
     </>

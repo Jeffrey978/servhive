@@ -1,6 +1,7 @@
 import "server-only";
 import type { ActionResult } from "@/lib/action";
 import { completeOnboardingCore } from "@/app/(auth)/onboarding/actions";
+import { deleteAccountAction } from "@/server/account-actions";
 import {
   acceptQuoteCore,
   bookServiceCore,
@@ -53,6 +54,9 @@ const str = (fd: FormData, key: string) => String(fd.get(key) ?? "");
 export const ACTIONS: Record<string, { run: Run; allowNotOnboarded?: boolean }> = {
   // Onboarding (signed in, not yet set up)
   "onboarding.complete": { run: completeOnboardingCore, allowNotOnboarded: true },
+
+  // Any signed-in user, set up or not. Body: { confirm: "DELETE" }.
+  "account.delete": { run: (fd) => deleteAccountAction(null, fd), allowNotOnboarded: true },
 
   // Client
   "client.requestQuote": { run: (fd) => requestQuoteAction(null, fd) },

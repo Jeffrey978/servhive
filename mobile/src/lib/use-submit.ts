@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useToast } from '@/components/toast';
 import { errorMessage, useAction } from '@/lib/api';
@@ -15,8 +15,13 @@ export function useSubmit<T = unknown>(name: string) {
   const action = useAction<T>(name);
   const toast = useToast();
   const [error, setError] = useState<string | null>(null);
+  // `pending` only updates on the next render, so a fast double tap could send
+  // the same booking or payment twice. This ref blocks it synchronously.
+  const inFlight = useRef(false);
 
   async function submit(body: Record<string, unknown>, onOk?: (res: Extract<ActionResult<T>, { ok: true }>) => void) {
+    if (inFlight.current) return { ok: false as const, error: 'Already sending…', duplicate: true as const };
+    inFlight.current = true;
     setError(null);
     try {
       const res = await action.mutateAsync(body);
@@ -30,6 +35,8 @@ export function useSubmit<T = unknown>(name: string) {
     } catch (e) {
       setError(errorMessage(e));
       return { ok: false as const, error: errorMessage(e) };
+    } finally {
+      inFlight.current = false;
     }
   }
 

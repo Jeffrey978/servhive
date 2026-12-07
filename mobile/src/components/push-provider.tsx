@@ -33,12 +33,20 @@ export function PushProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
-  // Register this phone for pushes once the user is set up.
+  // Register this phone for pushes once the user is set up, and again whenever
+  // the app returns to the foreground without a working token (permission was
+  // turned on in Settings, or the first attempt failed offline).
   useEffect(() => {
     if (!ready) return;
-    registerForPush(async (token, platform) => {
-      await apiFetch('/push-token', { method: 'POST', body: JSON.stringify({ token, platform }) });
+    const register = () =>
+      registerForPush(async (token, platform) => {
+        await apiFetch('/push-token', { method: 'POST', body: JSON.stringify({ token, platform }) });
+      });
+    register();
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active' && pushState().status !== 'enabled') register();
     });
+    return () => sub.remove();
   }, [ready, apiFetch]);
 
   // A push arrived while the app is open: refresh what it's about.
@@ -73,12 +81,20 @@ export function PushProvider({ children }: { children: ReactNode }) {
 export function useSignOut() {
   const { signOut } = useAuth();
   const apiFetch = useApiFetch();
+  const qc = useQueryClient();
   return async () => {
     const s = pushState();
     if (s.status === 'enabled') {
-      await apiFetch('/push-token', { method: 'DELETE', body: JSON.stringify({ token: s.token }) }).catch(() => {});
+      const unregistered = await apiFetch('/push-token', { method: 'DELETE', body: JSON.stringify({ token: s.token }) })
+        .then(() => true)
+        .catch(() => false);
+      // Couldn't reach the website: stop this phone's token locally so the old
+      // account's pushes stop arriving here; the next sign-in gets a fresh one.
+      if (!unregistered) await Notifications.unregisterForNotificationsAsync().catch(() => {});
     }
     resetPush();
     await signOut();
+    // Nothing from the previous account may show to whoever signs in next.
+    qc.clear();
   };
 }

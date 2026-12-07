@@ -30,6 +30,7 @@ export const FOOTER_NAV = [
       { href: "/legal/provider", label: "Provider Agreement" },
       { href: "/legal/protection", label: "Payment Protection Terms" },
       { href: "/legal/privacy", label: "Privacy Policy" },
+      { href: "/delete-account", label: "Delete your account" },
     ],
   },
 ] as const;

@@ -14,7 +14,7 @@ import {
   sendQuote,
 } from "@/server/escrow";
 import { sendMessage } from "@/server/messaging";
-import { uploadPublicImage, uploadPrivateDoc, deletePublicImage, isDataUrl } from "@/lib/blob";
+import { uploadPublicImage, uploadPrivateDoc, deletePublicImage, deletePrivateDoc, isDataUrl } from "@/lib/blob";
 import { RESPONSE_TIMES } from "@/components/pro/constants";
 
 /**
@@ -280,6 +280,14 @@ export async function uploadDocumentAction(_: Prev, fd: FormData): Promise<Actio
       if (!provider.category.requiresLicence) throw new DomainError("Your trade doesn't need a licence.");
       if (!input.licenceNumber || input.licenceNumber.length < 3) throw new DomainError("Enter your licence number.");
     }
+    // An approved document is what the verified badge rests on: swapping it would
+    // keep the badge on an unreviewed file. Changes go through support instead.
+    const existing = await db.verificationDocument.findUnique({
+      where: { providerId_kind: { providerId: provider.id, kind: input.kind } },
+    });
+    if (existing?.status === "APPROVED") {
+      throw new DomainError("This document is already approved. Contact support to change it.");
+    }
     // ID / licence docs go to the PRIVATE store; we keep only the pathname, never
     // a public URL (A.9 — these are never shown to customers or published).
     const pathname = await uploadPrivateDoc(input.dataUrl, `providers/${provider.id}/docs/${input.kind.toLowerCase()}`);
@@ -297,6 +305,10 @@ export async function uploadDocumentAction(_: Prev, fd: FormData): Promise<Actio
       update: data,
       create: { ...data, providerId: provider.id, kind: input.kind },
     });
+    // The replaced file is no longer referenced; don't keep someone's old ID around.
+    if (existing?.fileUrl && existing.fileUrl !== pathname && !isDataUrl(existing.fileUrl)) {
+      await deletePrivateDoc(existing.fileUrl);
+    }
     refresh("/pro/verification");
   }, "Document uploaded.");
 }

@@ -5,6 +5,7 @@ import { View } from 'react-native';
 import { Button, Card, Divider, Gap, Notice, QueryView, Row, Screen, Section, Stat, StatusBadge, T } from '@/components/ui';
 import { useApi, useMeta } from '@/lib/api';
 import { date, firstName, greeting, naira } from '@/lib/format';
+import { canBuyInApp } from '@/lib/purchases';
 import { useSession } from '@/lib/session';
 import type { ProOverview } from '@/lib/types';
 import { useSubmit } from '@/lib/use-submit';
@@ -140,7 +141,9 @@ function MembershipCard({ d, monthly }: { d: ProOverview; monthly?: number }) {
       ? `Free month: ${b.trialDaysLeft} ${b.trialDaysLeft === 1 ? 'day' : 'days'} left`
       : b.state === 'paid'
         ? `Membership paid until ${date(b.paidUntil)}`
-        : 'Membership due: your profile is hidden until you pay';
+        : canBuyInApp
+          ? 'Membership due: your profile is hidden until you pay'
+          : 'Membership due: your profile is hidden from search';
   return (
     <Card onPress={() => router.push('/manage/billing')} style={{ gap: 4 }}>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -148,7 +151,7 @@ function MembershipCard({ d, monthly }: { d: ProOverview; monthly?: number }) {
         {b.state === 'due' ? <StatusBadge status="OPEN" /> : null}
       </View>
       <T v="bodyStrong">{line}</T>
-      <T v="caption">You keep 100% of every job{monthly ? ` · ${naira(monthly)} a month after the trial` : ''}</T>
+      <T v="caption">You keep 100% of every job{canBuyInApp && monthly ? ` · ${naira(monthly)} a month after the trial` : ''}</T>
     </Card>
   );
 }
